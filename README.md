@@ -58,6 +58,9 @@ Backlight dimming uses PWM on GPIO 2. If your board revision has an I2C backligh
 
 ## Troubleshooting
 
+- **Connected to Wi-Fi but no internet (guest, captive-portal or blocked network).** The buttons stay usable: downloads only start when the screen has been idle for 3 s, use short timeouts, and back off (30 s up to 16 min) after failing. The footer shows "Wi-Fi connected, but no internet". A tap also interrupts a background Wi-Fi connection attempt, so Settings → Wi-Fi is always reachable to pick another network.
+- **Pictures stop loading (plain blue or black) after the device has run a while.** The serial monitor prints `Camera failed (...)` with free memory figures. The firmware reserves its big picture buffers once at boot to avoid memory fragmentation, and restarts itself after several memory or connection failures in a row. If it happens anyway, copy those serial lines.
+
 **Screen stays black.** Check the serial monitor for `gfx->begin() failed` and the `PSRAM:` line (it should show about 8 MB; if it shows 0, the `qio_opi` memory type in `platformio.ini` is wrong for your board). If the screen is lit but blank, the backlight pin (`LCD_BL`, 2) may differ on your board revision.
 
 **Picture shifts, flickers or has noise.** The panel timing is too fast or wrong for the board. In the `Arduino_ESP32RGBPanel` call lower `16000000` to `12000000`, or try the other pixel-clock edge (`1` to `0`). Some board revisions use a different PCLK pin; check your board's documentation.
