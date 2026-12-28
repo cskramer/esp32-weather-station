@@ -63,6 +63,8 @@ Backlight dimming uses PWM on GPIO 2. If your board revision has an I2C backligh
 
 **Screen stays black.** Check the serial monitor for `gfx->begin() failed` and the `PSRAM:` line (it should show about 8 MB; if it shows 0, the `qio_opi` memory type in `platformio.ini` is wrong for your board). If the screen is lit but blank, the backlight pin (`LCD_BL`, 2) may differ on your board revision.
 
+**The whole picture moves down and the CLOCK and REFRESH buttons wrap to the top.** The firmware does four things to prevent this: the build platform is pinned to Arduino core 3 (the display library silently drops the bounce buffer on other versions), automatic cycling no longer writes to flash, the picture is pushed to the screen about 3 times a second instead of on every loop, and `src/panel_resync.h` restarts the picture stream after camera loads and saved settings, which puts a shifted picture right again. Needs a long run on real hardware to confirm.
+
 **Picture shifts, flickers or has noise.** The panel timing is too fast or wrong for the board. In the `Arduino_ESP32RGBPanel` call lower `16000000` to `12000000`, or try the other pixel-clock edge (`1` to `0`). Some board revisions use a different PCLK pin; check your board's documentation.
 
 **Colors are wrong.** Swap `false /* useBigEndian */` to `true`.
@@ -112,6 +114,8 @@ Places and camera feeds live in a **separate small repo, `weather-cams`** (folde
 A device downloads the mirrored picture for its place first and, if that fails, the place's own direct still address. Place and camera changes reach devices within 6 hours, or at once when you press REFRESH. To refresh the offline copy after editing the list: `python tools/gen_defaults.py path/to/weather-cams/config/cams.json`.
 
 **Build check.** `.github/workflows/build-5in.yml` compiles this project on every push, so build errors show up on GitHub. It is optional.
+
+**Missing and blank pictures.** Cycling shows only places that have a good picture. The device loads the next picture first and then changes the screen, and passes over places with no camera, no picture, or one the repo rejected as blank (all black, blue or gray; see `status.json` on the `cams` branch, read every 10 minutes and on REFRESH). When a good picture comes back, so does the place. Any place can still be opened by hand to see its weather.
 
 ## Adding a webcam
 

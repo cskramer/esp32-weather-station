@@ -1,0 +1,47 @@
+# Compiles the firmware on every push so build errors show up on GitHub, not on the bench.
+name: Build firmware
+on:
+  push:
+    paths: ["src/**", "platformio.ini", ".github/workflows/build.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write      # to publish the "builds" branch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir release
+          pio run 2>&1 | tee release/build.log
+          pio pkg list | tee -a release/build.log
+      - name: Collect the files to flash
+        if: always()
+        run: |
+          B=.pio/build/crowpanel5
+          cp $B/bootloader.bin $B/partitions.bin $B/firmware.bin release/ || true
+          cp "$(find ~/.platformio/packages -name boot_app0.bin | head -1)" release/ || true
+          ls -l release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firmware
+          path: release/
+      - name: Publish the files on the "builds" branch (latest build only)
+        if: always()
+        run: |
+          cd release
+          git init -q -b builds
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A -f
+          git commit -q -m "build of ${{ github.sha }}"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push -q -f origin builds
